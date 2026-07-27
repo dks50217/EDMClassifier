@@ -47,12 +47,26 @@
         </MudButton>
     }
 
+    <MudDivider Class="my-5" />
+    <MudText Typo="Typo.overline" Class="mud-text-secondary">@L["or"]</MudText>
+
+    <div class="d-flex gap-2 align-center mt-1">
+        <MudTextField @bind-Value="_url" Label="@L["urlLabel"]" Variant="Variant.Outlined"
+                      Margin="Margin.Dense" Disabled="@_busy" Class="flex-grow-1"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Link" />
+        <MudButton Variant="Variant.Filled" Color="Color.Secondary"
+                   StartIcon="@Icons.Material.Filled.Insights"
+                   OnClick="ClassifyUrl" Disabled="@(_busy || string.IsNullOrWhiteSpace(_url))">
+            @L["classifyUrl"]
+        </MudButton>
+    </div>
+
     @if (_busy)
     {
         <div class="d-flex align-center gap-2 mt-4">
             <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Primary" />
             <MudText Typo="Typo.body2" Class="mud-text-secondary">
-                @L["analysing"]
+                @(_fetchingUrl ? L["fetching"] : L["analysing"])
             </MudText>
         </div>
     }
@@ -94,7 +108,9 @@
     private byte[]? _audioBytes;
     private string? _fileName;
     private string? _audioDataUrl;
+    private string? _url;
     private bool _busy;
+    private bool _fetchingUrl;
     private string? _error;
     private ClassificationResult? _result;
 
@@ -169,6 +185,37 @@
         finally
         {
             _busy = false;
+        }
+    }
+
+    private async Task ClassifyUrl()
+    {
+        if (string.IsNullOrWhiteSpace(_url)) return;
+        _busy = true;
+        _fetchingUrl = true;
+        _error = null;
+        _result = null;
+
+        try
+        {
+            _result = await Handler.HandleUrlAsync(_url.Trim());
+        }
+        catch (AudioValidationException ex)
+        {
+            _error = ex.Message;
+        }
+        catch (InferenceException ex)
+        {
+            _error = $"Classification failed: {ex.Message}";
+        }
+        catch (Exception ex)
+        {
+            _error = $"Unexpected error: {ex.Message}";
+        }
+        finally
+        {
+            _busy = false;
+            _fetchingUrl = false;
         }
     }
 }

@@ -17,11 +17,22 @@ public sealed class InferenceService(HttpClient http) : IInferenceService
         using var form = new MultipartFormDataContent();
         using var content = new StreamContent(audio);
         form.Add(content, "file", fileName);
+        return await PostAsync("/classify", form, ct);
+    }
 
+    public async Task<ClassificationResult> ClassifyUrlAsync(string url, CancellationToken ct)
+    {
+        using var form = new MultipartFormDataContent { { new StringContent(url), "url" } };
+        return await PostAsync("/classify-url", form, ct);
+    }
+
+    private async Task<ClassificationResult> PostAsync(
+        string endpoint, HttpContent form, CancellationToken ct)
+    {
         HttpResponseMessage response;
         try
         {
-            response = await http.PostAsync("/classify", form, ct);
+            response = await http.PostAsync(endpoint, form, ct);
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
         {

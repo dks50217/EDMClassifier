@@ -14,9 +14,17 @@ public class ClassifyAudioHandlerTests
             Stream audio, string fileName, CancellationToken ct)
         {
             WasCalled = true;
-            return Task.FromResult(result ?? ClassificationResult.Create(
-                [new GenrePrediction("Trance", 0.7), new GenrePrediction("House", 0.3)]));
+            return Task.FromResult(result ?? Default());
         }
+
+        public Task<ClassificationResult> ClassifyUrlAsync(string url, CancellationToken ct)
+        {
+            WasCalled = true;
+            return Task.FromResult(result ?? Default());
+        }
+
+        private static ClassificationResult Default() => ClassificationResult.Create(
+            [new GenrePrediction("Trance", 0.7), new GenrePrediction("House", 0.3)]);
     }
 
     private static MemoryStream Bytes(int n = 1024) => new(new byte[n]);
@@ -44,6 +52,31 @@ public class ClassifyAudioHandlerTests
 
         await Assert.ThrowsAsync<AudioValidationException>(
             () => handler.HandleAsync(Bytes(), name, size));
+        Assert.False(fake.WasCalled);
+    }
+
+    [Fact]
+    public async Task Valid_url_returns_result_from_inference()
+    {
+        var fake = new FakeInference();
+        var handler = new ClassifyAudioHandler(fake);
+
+        var result = await handler.HandleUrlAsync("https://youtu.be/abc");
+
+        Assert.True(fake.WasCalled);
+        Assert.Equal("Trance", result.Top);
+    }
+
+    [Theory]
+    [InlineData("not a url")]
+    [InlineData("ftp://example.com/song")]  // non-http(s) scheme
+    [InlineData("")]
+    public async Task Invalid_url_throws_and_skips_inference(string url)
+    {
+        var fake = new FakeInference();
+        var handler = new ClassifyAudioHandler(fake);
+
+        await Assert.ThrowsAsync<AudioValidationException>(() => handler.HandleUrlAsync(url));
         Assert.False(fake.WasCalled);
     }
 }

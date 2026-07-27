@@ -17,4 +17,13 @@ public sealed class ClassifyAudioHandler(IInferenceService inference)
 
         return await inference.ClassifyAsync(audio, fileName, ct);
     }
+
+    public async Task<ClassificationResult> HandleUrlAsync(string url, CancellationToken ct = default)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            throw new AudioValidationException("Enter a valid http(s) URL.");
+
+        return await inference.ClassifyUrlAsync(url, ct);
+    }
 }

@@ -9,3 +9,6 @@ uvicorn[standard]==0.30.1
 python-multipart==0.0.9
 PyYAML==6.0.1
 numpy==1.26.4
+# download audio from a pasted URL (needs the image's ffmpeg). ponytail: YouTube
+# breaks extractors constantly — bump this pin when downloads start 400ing.
+yt-dlp==2026.7.4

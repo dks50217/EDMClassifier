@@ -44,5 +44,13 @@ public sealed class Localization
         },
         ["results"]     = new() { ["en"] = "Results", ["zh"] = "分類結果" },
         ["top"]         = new() { ["en"] = "Top:",    ["zh"] = "最高：" },
+        ["or"]          = new() { ["en"] = "or",      ["zh"] = "或" },
+        ["urlLabel"]    = new() { ["en"] = "Paste a YouTube (or other) link", ["zh"] = "貼上 YouTube（或其他）連結" },
+        ["classifyUrl"] = new() { ["en"] = "Classify from link", ["zh"] = "從連結分類" },
+        ["fetching"]    = new()
+        {
+            ["en"] = "Downloading and analysing — this can take a bit for a link.",
+            ["zh"] = "下載並分析中 —— 連結可能需要一點時間。",
+        },
     };
 }

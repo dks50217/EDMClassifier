@@ -16,8 +16,9 @@ public static class DependencyInjection
         services.AddHttpClient<IInferenceService, InferenceService>(client =>
         {
             client.BaseAddress = new Uri(baseUrl);
-            // Cold-start inference (windowing + CLAP) takes a few seconds.
-            client.Timeout = TimeSpan.FromMinutes(2);
+            // Cold-start inference is a few seconds; a URL classify also downloads +
+            // transcodes (yt-dlp caps at 180s), so leave headroom above that.
+            client.Timeout = TimeSpan.FromMinutes(4);
         });
 
         return services;
