@@ -1,0 +1,174 @@
+@page "/"
+@using EdmClassifier.Application
+@using EdmClassifier.Domain
+@implements IDisposable
+@inject ClassifyAudioHandler Handler
+@inject Localization L
+
+<PageTitle>EDM Subgenre Classifier</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true" Class="fw-bold">@L["title"]</MudText>
+<MudText Typo="Typo.body1" Class="mud-text-secondary mb-6" Style="max-width:46ch;">
+    @L["subtitle"]
+</MudText>
+
+<MudPaper Elevation="2" Class="pa-6 rounded-lg mb-4">
+    <MudFileUpload T="IBrowserFile" FilesChanged="OnFileSelected" Accept=".mp3,.wav">
+        <CustomContent Context="upload">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.LibraryMusic" Disabled="@_busy"
+                       OnClick="@(() => upload.OpenFilePickerAsync())">
+                @L["choose"]
+            </MudButton>
+        </CustomContent>
+    </MudFileUpload>
+
+    @if (_fileName is not null)
+    {
+        <MudText Typo="Typo.body2" Class="mt-3 mud-text-secondary">
+            <MudIcon Icon="@Icons.Material.Filled.AudioFile" Size="Size.Small" /> @_fileName
+        </MudText>
+
+        @if (_audioDataUrl is not null)
+        {
+            <audio controls src="@_audioDataUrl" style="width:100%;margin-top:.75rem;"></audio>
+        }
+        else
+        {
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                @L["tooLarge"]
+            </MudText>
+        }
+
+        <MudButton Variant="Variant.Filled" Color="Color.Secondary" Class="mt-4"
+                   StartIcon="@Icons.Material.Filled.Insights"
+                   OnClick="Classify" Disabled="@_busy">
+            @(_busy ? L["classifying"] : L["classify"])
+        </MudButton>
+    }
+
+    @if (_busy)
+    {
+        <div class="d-flex align-center gap-2 mt-4">
+            <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Primary" />
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                @L["analysing"]
+            </MudText>
+        </div>
+    }
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mt-4" Variant="Variant.Filled" Dense="true">
+            @_error
+        </MudAlert>
+    }
+</MudPaper>
+
+@if (_result is not null)
+{
+    <MudPaper Elevation="2" Class="pa-6 rounded-lg">
+        <div class="d-flex justify-space-between align-center mb-4">
+            <MudText Typo="Typo.h6">@L["results"]</MudText>
+            <MudChip T="string" Color="Color.Primary" Variant="Variant.Text" Size="Size.Small">
+                @L["top"] @_result.Top
+            </MudChip>
+        </div>
+
+        @foreach (var p in _result.Predictions)
+        {
+            var pct = p.Score * 100;
+            var top = p.Label == _result.Top;
+            <div class="d-flex justify-space-between mb-1 mt-3">
+                <MudText Typo="Typo.body2" Style="@(top ? "font-weight:600" : "")">@p.Label</MudText>
+                <MudText Typo="Typo.body2" Class="@(top ? "" : "mud-text-secondary")"
+                         Style="font-variant-numeric:tabular-nums;">@pct.ToString("0.#")%</MudText>
+            </div>
+            <MudProgressLinear Value="@pct" Rounded="true" Size="Size.Large"
+                               Color="@(top ? Color.Primary : Color.Default)" />
+        }
+    </MudPaper>
+}
+
+@code {
+    private byte[]? _audioBytes;
+    private string? _fileName;
+    private string? _audioDataUrl;
+    private bool _busy;
+    private string? _error;
+    private ClassificationResult? _result;
+
+    private const long MaxUploadBytes = AudioValidation.MaxSizeBytes;
+    // ponytail: inline player embeds the file as a base64 data URL sent over SignalR.
+    // Cap the preview so a big upload doesn't bloat the render batch; raise if needed.
+    private const long PlayerPreviewCap = 25L * 1024 * 1024;
+
+    protected override void OnInitialized() => L.OnChange += StateHasChanged;
+    public void Dispose() => L.OnChange -= StateHasChanged;
+
+    private async Task OnFileSelected(IBrowserFile? file)
+    {
+        _error = null;
+        _result = null;
+        _audioDataUrl = null;
+
+        // MudFileUpload fires this with null when the file is removed/cleared.
+        if (file is null)
+        {
+            _fileName = null;
+            _audioBytes = null;
+            return;
+        }
+        _fileName = file.Name;
+
+        try
+        {
+            using var buffer = new MemoryStream();
+            await using (var stream = file.OpenReadStream(MaxUploadBytes))
+                await stream.CopyToAsync(buffer);
+            _audioBytes = buffer.ToArray();
+
+            if (_audioBytes.Length <= PlayerPreviewCap)
+            {
+                var mime = string.IsNullOrEmpty(file.ContentType) ? "audio/mpeg" : file.ContentType;
+                _audioDataUrl = $"data:{mime};base64,{Convert.ToBase64String(_audioBytes)}";
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = $"Could not read file: {ex.Message}";
+            _audioBytes = null;
+            _fileName = null;
+        }
+    }
+
+    private async Task Classify()
+    {
+        if (_audioBytes is null) return;
+        _busy = true;
+        _error = null;
+        _result = null;
+
+        try
+        {
+            using var stream = new MemoryStream(_audioBytes);
+            _result = await Handler.HandleAsync(stream, _fileName!, _audioBytes.Length);
+        }
+        catch (AudioValidationException ex)
+        {
+            _error = ex.Message;
+        }
+        catch (InferenceException ex)
+        {
+            _error = $"Classification failed: {ex.Message}";
+        }
+        catch (Exception ex)
+        {
+            _error = $"Unexpected error: {ex.Message}";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

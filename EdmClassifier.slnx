@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EdmClassifier.Application/EdmClassifier.Application.csproj" />
+    <Project Path="src/EdmClassifier.Domain/EdmClassifier.Domain.csproj" />
+    <Project Path="src/EdmClassifier.Infrastructure/EdmClassifier.Infrastructure.csproj" />
+    <Project Path="src/EdmClassifier.Web/EdmClassifier.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EdmClassifier.Application.Tests/EdmClassifier.Application.Tests.csproj" />
+    <Project Path="tests/EdmClassifier.Domain.Tests/EdmClassifier.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

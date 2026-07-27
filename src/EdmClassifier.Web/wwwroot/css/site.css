@@ -1,0 +1,3 @@
+/* MudBlazor owns layout/theming now. Keep only small helpers. */
+.fw-bold { font-weight: 600; }
+.gap-2 { gap: .5rem; }

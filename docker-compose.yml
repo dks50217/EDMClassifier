@@ -1,0 +1,29 @@
+services:
+  inference:
+    build: ./inference
+    environment:
+      HF_HOME: /hf-cache
+    volumes:
+      - hf-cache:/hf-cache   # persist the CLAP checkpoint across rebuilds
+    healthcheck:
+      # /health returns 200 only once the model is loaded.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+
+  web:
+    build:
+      context: .
+      dockerfile: src/EdmClassifier.Web/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      InferenceService__BaseUrl: http://inference:8000
+    depends_on:
+      inference:
+        condition: service_healthy
+
+volumes:
+  hf-cache:

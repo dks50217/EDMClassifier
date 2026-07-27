@@ -1,0 +1,34 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject Localization L
+
+<MudThemeProvider @bind-IsDarkMode="_isDark" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="0" Dense="true" Color="Color.Transparent">
+        <MudText Typo="Typo.subtitle1" Class="fw-bold">🎧 @L["brand"]</MudText>
+        <MudSpacer />
+        <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Inherit"
+                   StartIcon="@Icons.Material.Filled.Translate"
+                   OnClick="@(() => L.SetLang(L.Lang == "en" ? "zh" : "en"))">
+            @(L.Lang == "en" ? "中文" : "EN")
+        </MudButton>
+        <MudIconButton Icon="@(_isDark ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
+                       Color="Color.Inherit" OnClick="@(() => _isDark = !_isDark)" />
+    </MudAppBar>
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.Small" Class="py-8">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private bool _isDark;
+
+    protected override void OnInitialized() => L.OnChange += StateHasChanged;
+    public void Dispose() => L.OnChange -= StateHasChanged;
+}

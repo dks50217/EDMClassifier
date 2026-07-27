@@ -1,0 +1,19 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Python (inference/)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Model cache (also lives in a Docker volume)
+hf-cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/

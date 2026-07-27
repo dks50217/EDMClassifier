@@ -1,0 +1,53 @@
+using System.Net.Http.Json;
+using System.Text.Json.Serialization;
+using EdmClassifier.Application;
+using EdmClassifier.Domain;
+
+namespace EdmClassifier.Infrastructure;
+
+/// <summary>
+/// Typed HttpClient adapter to the Python CLAP service. Everything transport-
+/// specific (multipart, JSON shape) stays inside this class.
+/// </summary>
+public sealed class InferenceService(HttpClient http) : IInferenceService
+{
+    public async Task<ClassificationResult> ClassifyAsync(
+        Stream audio, string fileName, CancellationToken ct)
+    {
+        using var form = new MultipartFormDataContent();
+        using var content = new StreamContent(audio);
+        form.Add(content, "file", fileName);
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await http.PostAsync("/classify", form, ct);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        {
+            throw new InferenceException($"Inference service unreachable: {e.Message}");
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var body = await response.Content.ReadAsStringAsync(ct);
+            throw new InferenceException(
+                $"Inference service returned {(int)response.StatusCode}: {body}");
+        }
+
+        var dto = await response.Content.ReadFromJsonAsync<ClassifyResponse>(ct);
+        if (dto?.Predictions is null or { Count: 0 })
+            throw new InferenceException("Inference service returned an empty result.");
+
+        return ClassificationResult.Create(
+            dto.Predictions.Select(p => new GenrePrediction(p.Label, p.Score)));
+    }
+
+    private sealed record ClassifyResponse(
+        [property: JsonPropertyName("top")] string Top,
+        [property: JsonPropertyName("predictions")] IReadOnlyList<Prediction> Predictions);
+
+    private sealed record Prediction(
+        [property: JsonPropertyName("label")] string Label,
+        [property: JsonPropertyName("score")] double Score);
+}
