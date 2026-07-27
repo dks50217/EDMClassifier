@@ -119,6 +119,40 @@ edm-genre-classifier/
   單一片段無法代表；因此取 **三個約 10 秒的視窗（25%、50%、75%）**，分別嵌入後
   **平均音訊嵌入**再與 prompt 比較。超過 15 分鐘或非音訊檔會被拒絕。
 
+### 運作原理：CLAP 怎麼「零樣本」分類
+
+CLAP（Contrastive Language-Audio Pretraining）**不是**訓練來認曲風的分類器，也**不是** LLM
+—— 它不生成、不「理解」語意。它做的只有一件事：**把音訊和文字各自壓成一個向量
+（embedding），放進同一個空間，然後量兩者的距離。** 所以 `genres.yaml` 裡那幾句英文
+不是註解，而是模型實際拿去比對的「候選答案」本身。
+
+```mermaid
+flowchart TD
+    A["你的音檔"] --> A1["三個 10s 視窗<br/>(25% / 50% / 75%)"]
+    A1 --> AE["音訊塔 encoder"]
+    AE --> AV["●音訊向量<br/>(三個視窗平均)"]
+
+    G["genres.yaml 的曲風描述<br/>'a trance track ...'<br/>'a house music track ...'<br/>'a techno track ...' ..."] --> TE["文字塔 encoder<br/>(啟動時算好一次，之後不變)"]
+    TE --> TV["●House ●Trance ●Techno ...<br/>每句一個向量"]
+
+    AV --> S{{"同一個共用向量空間<br/>量餘弦相似度：音訊離哪句最近？"}}
+    TV --> S
+    S --> SM["softmax → 百分比"]
+    SM --> R["House&nbsp;&nbsp;0.285 → 73.96%　✅ 最近=最高分<br/>Trance&nbsp;&nbsp;0.252 → 20.96%<br/>..."]
+
+    style R fill:#1f6f43,color:#fff,text-align:left
+    style S fill:#2b4a6f,color:#fff
+```
+
+**它是怎麼學會把配對的音訊和文字擺在一起的？** 靠「對比學習」（名字裡的 **C**）。訓練時
+餵幾十萬組「音訊＋對應描述」，逼模型把**正確配對**的兩個向量在空間裡拉近、**錯誤配對**
+的推遠。訓練夠多後就形成一個音訊與文字共用的空間，於是就算給它**沒見過**的音樂和
+**沒配過**的句子，也能靠距離現場比對 —— 這就是 **zero-shot（零樣本）**。
+
+**跟 LLM 的關係**：同源（都用 Transformer 當骨架、都靠 embedding），但用途不同 ——
+LLM 拿文字向量**預測下一個字**（會生成）；CLAP 拿向量**比音訊↔文字的距離**（只比對）。
+CLAP 更像處理「圖片↔文字」的 CLIP，只是把圖片換成聲音。
+
 ### API
 
 ```

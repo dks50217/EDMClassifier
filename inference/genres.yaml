@@ -2,7 +2,7 @@
 # Keep the set small (4-6). Fine-grained subgenres are not reliably
 # separable zero-shot, so don't add them.
 genres:
-  Trance:        "a trance electronic dance music track with supersaw leads and a driving beat"
+  Trance:        "a trance track with supersaw leads and a driving beat"
   House:         "a house music track with a four-on-the-floor kick and groovy bassline"
   Techno:        "a techno track with a repetitive hypnotic industrial beat"
   Dubstep:       "a dubstep track with heavy wobble bass and a half-time drop"
