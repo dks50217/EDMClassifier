@@ -121,6 +121,9 @@ set is only as good as the set.
   `trance/ambient`, `trance/disco`), and two Speedsound rows are sample packs and
   Ableton project loops rather than finished tracks. Deleting the worst of them
   leaves Trance around 10–12, still at the minimum.
+- Rows a human has listened to and confirmed say so in `notes`
+  (`human-confirmed <label>`). A secondary tag is a flag for review, not a
+  verdict: `jamendo-101898` is tagged `trance/ambient` and was confirmed Trance.
 - **Recent FMA uploads skew toward production/library music** ("Orchestral
   Dubstep Short 04") rather than scene releases. The genre tags are still the
   uploader's own, but this is a distribution the model may find easier or harder
