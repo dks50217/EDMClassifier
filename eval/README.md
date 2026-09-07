@@ -116,11 +116,11 @@ These are stated rather than quietly corrected, because a number computed over a
 set is only as good as the set.
 
 - **Trance is the weakest label.** It is the only one not from FMA, so it is also
-  the only one with a different audio distribution, and it sits at 12 tracks
-  rather than 14: two Speedsound rows turned out to be a sample pack and an
-  Ableton project file rather than finished tracks, and were removed in review.
-  Some of the rest carry a secondary Jamendo tag that pulls away from the genre
-  (`trance/rock`, `trance/ambient`, `trance/disco`).
+  the only one with a different audio distribution, and it sits at 11 tracks
+  rather than 14: three rows were removed in review - a sample pack, an Ableton
+  project file, and one track tagged `trance/rock` that is not Trance on a listen.
+  Some of the rest still carry a secondary Jamendo tag that pulls away from the
+  genre (`trance/ambient`, `trance/disco`).
 - **Human review is recorded in the manifest, not in someone's head.** Confirmed
   rows say `human-confirmed <label>` in `notes`; rejected ids live in
   `REJECTED` in `build_manifest.py` so a rebuild cannot quietly put them back.
@@ -131,9 +131,9 @@ set is only as good as the set.
   uploader's own, but this is a distribution the model may find easier or harder
   than real club tracks.
 - **Genre tags are uploader-supplied, on both sources.** Nobody has listened to
-  these 68 tracks and confirmed the labels. The one-label-only rule removes the
+  these 67 tracks and confirmed the labels. The one-label-only rule removes the
   ambiguous cases; it does not make the remaining ones correct.
-- **68 tracks is small.** A top-1 difference of a few points between two
+- **67 tracks is small.** A top-1 difference of a few points between two
   configurations is inside the noise; treat only large gaps as real.
 
 If a label ever drops below 10 usable tracks, say so in the results rather than

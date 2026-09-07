@@ -61,6 +61,7 @@ CC_RE = re.compile(r"creativecommons\.org/(?:licenses|publicdomain)/([a-z-]+)/([
 REJECTED = {
     "jamendo-1061489": "Ableton Live project file, not a finished track",
     "jamendo-998523": "sample pack, not a finished track",
+    "jamendo-453157": "tagged trance/rock; not Trance on a listen",
 }
 
 
