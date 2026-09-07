@@ -131,9 +131,9 @@ set is only as good as the set.
   uploader's own, but this is a distribution the model may find easier or harder
   than real club tracks.
 - **Genre tags are uploader-supplied, on both sources.** Nobody has listened to
-  these 70 tracks and confirmed the labels. The one-label-only rule removes the
+  these 68 tracks and confirmed the labels. The one-label-only rule removes the
   ambiguous cases; it does not make the remaining ones correct.
-- **70 tracks is small.** A top-1 difference of a few points between two
+- **68 tracks is small.** A top-1 difference of a few points between two
   configurations is inside the noise; treat only large gaps as real.
 
 If a label ever drops below 10 usable tracks, say so in the results rather than
