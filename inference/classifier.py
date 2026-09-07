@@ -58,7 +58,7 @@ class Classifier:
         logits = logit_scale * avg_emb @ self.text_emb.t()  # (1, n_labels)
         scores = torch.softmax(logits, dim=-1).squeeze(0).tolist()
 
-        ranked = sorted(zip(self.labels, scores), key=lambda x: x[1], reverse=True)
+        ranked = sorted(zip(self.labels, scores, strict=True), key=lambda x: x[1], reverse=True)
         return {
             "top": ranked[0][0],
             "predictions": [{"label": lbl, "score": float(s)} for lbl, s in ranked],

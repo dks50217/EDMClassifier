@@ -1,0 +1,9 @@
+# CI overlay: bind-mount the checkpoint cache so actions/cache can persist it,
+# and publish the inference port so the smoke test can curl /health directly.
+# Paths are relative to the first -f file, i.e. the repo root.
+services:
+  inference:
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./hf-cache:/hf-cache

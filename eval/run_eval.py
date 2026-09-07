@@ -86,35 +86,34 @@ def metrics(labels, records):
 
 def render_md(meta, m, warnings):
     labels = m["confusion_matrix"]["labels"]
-    out = ["# Eval run " + meta["timestamp"], ""]
-    out += ["- model: `%s`" % meta["model_id"],
-            "- transformers: `%s` / torch: `%s`" % (meta["transformers_version"],
-                                                    meta["torch_version"]),
-            "- genres: `%s` (sha256 `%s`)" % (meta["genres_path"], meta["genres_sha256"]),
-            "- manifest: `%s` (sha256 `%s`)" % (meta["manifest_path"], meta["manifest_sha256"]),
-            "- tracks scored: %d across %d classes" % (m["n_tracks"], m["n_classes"]), ""]
+    out = [f"# Eval run {meta['timestamp']}", ""]
+    out += [f"- model: `{meta['model_id']}`",
+            f"- transformers: `{meta['transformers_version']}` / torch: `{meta['torch_version']}`",
+            f"- genres: `{meta['genres_path']}` (sha256 `{meta['genres_sha256']}`)",
+            f"- manifest: `{meta['manifest_path']}` (sha256 `{meta['manifest_sha256']}`)",
+            f"- tracks scored: {m['n_tracks']} across {m['n_classes']} classes", ""]
     if warnings:
-        out += ["> **WARNING**"] + ["> - " + w for w in warnings] + [""]
+        out += ["> **WARNING**"] + [f"> - {w}" for w in warnings] + [""]
     out += ["## Headline", "",
             "| metric | value |", "|---|---|",
-            "| top-1 accuracy | %.4f |" % m["top1_accuracy"],
-            "| top-3 accuracy | %.4f |" % m["top3_accuracy"],
-            "| random baseline | %.4f |" % m["baseline_random"],
-            "| majority-class baseline | %.4f |" % m["baseline_majority"],
-            "| mean max-softmax | %.4f |" % m["mean_max_softmax"],
-            "| stdev max-softmax | %.4f |" % m["stdev_max_softmax"], "",
+            f"| top-1 accuracy | {m['top1_accuracy']:.4f} |",
+            f"| top-3 accuracy | {m['top3_accuracy']:.4f} |",
+            f"| random baseline | {m['baseline_random']:.4f} |",
+            f"| majority-class baseline | {m['baseline_majority']:.4f} |",
+            f"| mean max-softmax | {m['mean_max_softmax']:.4f} |",
+            f"| stdev max-softmax | {m['stdev_max_softmax']:.4f} |", "",
             "## Per class", "",
             "| label | precision | recall | F1 | support | predicted |",
             "|---|---|---|---|---|---|"]
     for lab in labels:
         c = m["per_class"][lab]
-        out.append("| %s | %.4f | %.4f | %.4f | %d | %d |"
-                   % (lab, c["precision"], c["recall"], c["f1"], c["support"], c["predicted"]))
+        out.append(f"| {lab} | {c['precision']:.4f} | {c['recall']:.4f} | {c['f1']:.4f} "
+                   f"| {c['support']} | {c['predicted']} |")
     out += ["", "## Confusion matrix (rows = true, cols = predicted)", "",
             "| true \\ pred | " + " | ".join(labels) + " |",
             "|---" * (len(labels) + 1) + "|"]
-    for lab, row in zip(labels, m["confusion_matrix"]["rows_true_cols_pred"]):
-        out.append("| **%s** | " % lab + " | ".join(str(v) for v in row) + " |")
+    for lab, row in zip(labels, m["confusion_matrix"]["rows_true_cols_pred"], strict=True):
+        out.append(f"| **{lab}** | " + " | ".join(str(v) for v in row) + " |")
     return "\n".join(out) + "\n"
 
 
@@ -150,7 +149,7 @@ def main():
     for i, r in enumerate(rows, 1):
         path = Path(a.audio_dir) / (r["id"] + ".mp3")
         if r["label"] not in labels:
-            skipped.append((r["id"], "label %r not in genres.yaml" % r["label"]))
+            skipped.append((r["id"], f"label {r['label']!r} not in genres.yaml"))
             continue
         if not path.exists():
             skipped.append((r["id"], "audio missing -- run fetch.py"))
@@ -160,7 +159,7 @@ def main():
                               clf_mod.SAMPLE_RATE)
             res = clf.classify(wav)
         except Exception as e:
-            skipped.append((r["id"], "%s: %s" % (type(e).__name__, e)))
+            skipped.append((r["id"], f"{type(e).__name__}: {e}"))
             continue
         ranked = [p["label"] for p in res["predictions"]]
         records.append({
@@ -169,30 +168,29 @@ def main():
             "scores": {p["label"]: p["score"] for p in res["predictions"]},
         })
         mark = "OK " if ranked[0] == r["label"] else "   "
-        print("[%d/%d] %s%-14s true=%-12s pred=%-12s %.3f"
-              % (i, len(rows), mark, r["id"], r["label"], ranked[0],
-                 res["predictions"][0]["score"]))
+        print(f"[{i}/{len(rows)}] {mark}{r['id']:<14} true={r['label']:<12} "
+              f"pred={ranked[0]:<12} {res['predictions'][0]['score']:.3f}")
 
     if not records:
-        sys.exit("nothing scored (%d skipped) -- did you run fetch.py?" % len(skipped))
+        sys.exit(f"nothing scored ({len(skipped)} skipped) -- did you run fetch.py?")
 
     m = metrics(labels, records)
     warnings = []
     if m["mean_max_softmax"] < COLLAPSE_THRESHOLD:
         warnings.append(
-            "mean max-softmax %.4f < %.2f (random floor is %.4f). The text tower is most "
-            "likely collapsed -- prompts map to near-identical embeddings and the model is "
-            "not discriminating. Treat the accuracy above as meaningless until this is fixed."
-            % (m["mean_max_softmax"], COLLAPSE_THRESHOLD, m["baseline_random"]))
+            f"mean max-softmax {m['mean_max_softmax']:.4f} < {COLLAPSE_THRESHOLD:.2f} "
+            f"(random floor is {m['baseline_random']:.4f}). The text tower is most likely "
+            "collapsed -- prompts map to near-identical embeddings and the model is not "
+            "discriminating. Treat the accuracy above as meaningless until this is fixed.")
     missing = [lab for lab in labels if m["per_class"][lab]["support"] == 0]
     if missing:
         warnings.append(
-            "no labelled tracks for: %s -- those classes are untested, and accuracy is over "
-            "%d real classes, not %d."
-            % (", ".join(missing), m["n_classes"] - len(missing), m["n_classes"]))
+            f"no labelled tracks for: {', '.join(missing)} -- those classes are untested, "
+            f"and accuracy is over {m['n_classes'] - len(missing)} real classes, "
+            f"not {m['n_classes']}.")
     if skipped:
-        warnings.append("%d manifest rows were not scored (see 'skipped' in the JSON)."
-                        % len(skipped))
+        warnings.append(f"{len(skipped)} manifest rows were not scored "
+                        "(see 'skipped' in the JSON).")
 
     meta = {
         "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -217,7 +215,7 @@ def main():
     (out_dir / (stem + ".md")).write_text(md, encoding="utf-8")
 
     print("\n" + md)
-    print("wrote %s.json / .md" % (out_dir / stem))
+    print(f"wrote {out_dir / stem}.json / .md")
 
 
 if __name__ == "__main__":

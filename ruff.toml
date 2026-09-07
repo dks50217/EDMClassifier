@@ -3,3 +3,15 @@ target-version = "py311"
 
 [lint]
 select = ["E", "F", "W", "I", "UP", "B"]
+# UP017 wants `datetime.UTC`, which is 3.11-only. eval/test_metrics.py is pure
+# stdlib and worth keeping runnable on an older interpreter, so keep timezone.utc.
+ignore = ["UP017"]
+
+[lint.per-file-ignores]
+# FastAPI's whole dependency-injection style is function calls in argument
+# defaults. B008 is a false positive here.
+"inference/app.py" = ["B008"]
+
+[lint.isort]
+# classifier.py is a sibling module, not a third-party package.
+known-first-party = ["classifier"]
