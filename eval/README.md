@@ -31,8 +31,8 @@ Useful flags on `run_eval.py`:
 does not go through FastAPI — the HTTP layer adds nothing to a measurement and
 slows the loop down.
 
-`eval/build_manifest.py` regenerates the candidate set by scraping Free Music
-Archive genre pages. `manifest.csv` is the **human-reviewed** result, so diff
+`eval/build_manifest.py` regenerates the candidate set (Free Music
+Archive + Jamendo). `manifest.csv` is the **human-reviewed** result, so diff
 before overwriting it.
 
 ## What the numbers mean
@@ -82,11 +82,26 @@ to the configuration that produced it.
 would have to hardcode one source's URL structure, which breaks the moment a
 label has to come from a different site — and one already does (see below).
 
+**Sources.** House, Techno, Dubstep and Drum & Bass come from Free Music Archive
+genre pages. Trance comes from Jamendo, because **FMA has no Trance genre page
+at all** (checked against `/genre/Electronic/`, 2026-09-07). Rebuilding the
+Trance rows therefore needs a free client id from
+<https://developer.jamendo.com>:
+
+```bash
+JAMENDO_CLIENT_ID=xxxxxxxx python eval/build_manifest.py
+```
+
+Archive.org was investigated for Trance and rejected: its user-supplied subject
+tags are unusable as ground truth — the same item is routinely tagged trance,
+techno, house and electro at once, and the top results for a trance-only query
+include DJ podcasts, "rock/trance" and "tango/trance".
+
 **Ground-truth rule.** A track is kept only if exactly one of the five target
-labels appears in its Free Music Archive genre chips. Anything tagged both House
-and Techno is dropped rather than assigned arbitrarily. Two tracks per artist
-maximum, so the set does not become a test of whether the model recognises one
-producer.
+labels appears in its genre tags — FMA's genre chips, Jamendo's
+`musicinfo.tags.genres`. Anything tagged both House and Techno is dropped rather
+than assigned arbitrarily. Two tracks per artist maximum, so the set does not
+become a test of whether the model recognises one producer.
 
 ### Licensing
 
@@ -95,21 +110,29 @@ audio is downloaded locally, excerpted in memory, and scored; nothing is
 redistributed and no derivative work is published, so NC and ND terms are not
 engaged. **No audio is ever committed** — `eval/audio/` is gitignored.
 
-### Known gaps in the set
+### Known weaknesses in the set
 
-- **Trance has no tracks.** Free Music Archive has genre pages for House, Techno,
-  Dubstep and Drum & Bass, but no Trance page at all (checked against
-  `/genre/Electronic/`, 2026-09-07). Archive.org has trance-tagged audio but its
-  user-supplied subject tags are unusable as ground truth — the same item is
-  routinely tagged trance, techno, house and electro at once, and the top results
-  for a trance-only query include DJ podcasts, "rock/trance" and "tango/trance".
-  Padding the label from that pool would corrupt the ground truth silently, so
-  the label is left empty and `run_eval.py` warns that accuracy is over 4 real
-  classes rather than 5.
+These are stated rather than quietly corrected, because a number computed over a
+set is only as good as the set.
+
+- **Trance is the weakest label.** It is the only one not from FMA, so it is also
+  the only one with a different audio distribution. Several rows carry a
+  secondary Jamendo tag that pulls away from the genre (`trance/rock`,
+  `trance/ambient`, `trance/disco`), and two Speedsound rows are sample packs and
+  Ableton project loops rather than finished tracks. Deleting the worst of them
+  leaves Trance around 10–12, still at the minimum.
 - **Recent FMA uploads skew toward production/library music** ("Orchestral
   Dubstep Short 04") rather than scene releases. The genre tags are still the
   uploader's own, but this is a distribution the model may find easier or harder
-  than real club tracks. Noted rather than corrected.
+  than real club tracks.
+- **Genre tags are uploader-supplied, on both sources.** Nobody has listened to
+  these 70 tracks and confirmed the labels. The one-label-only rule removes the
+  ambiguous cases; it does not make the remaining ones correct.
+- **70 tracks is small.** A top-1 difference of a few points between two
+  configurations is inside the noise; treat only large gaps as real.
+
+If a label ever drops below 10 usable tracks, say so in the results rather than
+padding it with weakly-matching tracks.
 
 ## Security note
 
