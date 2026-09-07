@@ -110,6 +110,14 @@ audio is downloaded locally, excerpted in memory, and scored; nothing is
 redistributed and no derivative work is published, so NC and ND terms are not
 engaged. **No audio is ever committed** — `eval/audio/` is gitignored.
 
+### Review status
+
+The label set was signed off by a human on 2026-09-07, at 67 tracks. The Trance
+rows were reviewed one by one because they are the only ones not from FMA; the
+other four labels were accepted on the strength of the FMA genre pages plus the
+one-label-only rule, without a track-by-track listen. That is the honest
+description of how much checking these labels have had.
+
 ### Known weaknesses in the set
 
 These are stated rather than quietly corrected, because a number computed over a
