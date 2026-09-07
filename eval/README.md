@@ -1,0 +1,117 @@
+# Evaluation harness
+
+Before this directory existed, the repo had no way to know whether it classified
+anything correctly. The only recorded evidence was "sine tone vs noise → 100%",
+which is not evidence of genre discrimination — any audio model separates a pure
+tone from white noise.
+
+This harness produces a number instead.
+
+## Running it
+
+Requires Python 3.11 (`inference/classifier.py` uses `X | Y` type syntax) and
+`inference/requirements.txt` installed.
+
+```bash
+python eval/fetch.py                 # downloads audio into eval/audio/ (gitignored)
+python eval/run_eval.py              # scores the set, writes eval/results/<ts>__<model>.{json,md}
+python eval/test_metrics.py          # self-check for the metric maths (no audio needed)
+```
+
+Useful flags on `run_eval.py`:
+
+| flag | purpose |
+|---|---|
+| `--model-id laion/larger_clap_music` | compare checkpoints without editing code |
+| `--genres path/to/other.yaml` | compare prompt sets |
+| `--limit 10` | smoke-test the loop |
+| `--tag tf-latest` | distinguish runs of the same model on different deps |
+
+`run_eval.py` imports `Classifier` from `inference/classifier.py` directly. It
+does not go through FastAPI — the HTTP layer adds nothing to a measurement and
+slows the loop down.
+
+`eval/build_manifest.py` regenerates the candidate set by scraping Free Music
+Archive genre pages. `manifest.csv` is the **human-reviewed** result, so diff
+before overwriting it.
+
+## What the numbers mean
+
+**top-1 accuracy** — fraction where the highest-scoring genre is the true one.
+With 5 classes, random guessing gets 0.20. **A top-1 below roughly 0.35 is
+statistically close to noise** and should not be described as working. Every
+report also prints the random and majority-class baselines so the headline
+number is never read without its floor.
+
+**top-3 accuracy** — the true label anywhere in the top 3. With 5 classes,
+random gets 0.60, so top-3 is a weak signal here. It is worth watching only for
+whether the right answer is present-but-outranked.
+
+**mean max-softmax** — the early-warning metric, and the reason it is in the
+report at all. `laion/larger_clap_music` under `transformers==4.42.4` collapses:
+every prompt maps to nearly the same text embedding, so all five scores come out
+around 1/5 and the model is not discriminating at all. Accuracy can look
+non-terrible in that state purely by chance. If mean max-softmax sits near 0.20
+with a small standard deviation, the model is broken regardless of accuracy.
+`run_eval.py` prints an explicit warning below 0.30.
+
+**per-class precision / recall / F1 and the confusion matrix** — where the errors
+actually go. A 5-class top-1 of 0.40 that comes from Techno absorbing every House
+track is a different problem than one spread evenly.
+
+Every result file records the model id, the `genres.yaml` hash, the manifest
+hash, and the transformers/torch versions, so a number can always be traced back
+to the configuration that produced it.
+
+## The dataset
+
+`manifest.csv` columns:
+
+| column | meaning |
+|---|---|
+| `id` | stable key; also the audio filename (`eval/audio/<id>.mp3`) |
+| `label` | ground truth, one of the genres in `inference/genres.yaml` |
+| `source_url` | human-readable page for the track |
+| `license` | the CC licence stated on that page |
+| `artist`, `title` | provenance |
+| `start_seconds`, `duration_seconds` | the excerpt to score — pins the measurement to a representative section rather than an intro or an ambient outro |
+| `notes` | why this row is what it is |
+| `audio_url` | direct audio URL for `fetch.py` |
+
+`audio_url` is an addition to the column list in the spec. Without it `fetch.py`
+would have to hardcode one source's URL structure, which breaks the moment a
+label has to come from a different site — and one already does (see below).
+
+**Ground-truth rule.** A track is kept only if exactly one of the five target
+labels appears in its Free Music Archive genre chips. Anything tagged both House
+and Techno is dropped rather than assigned arbitrarily. Two tracks per artist
+maximum, so the set does not become a test of whether the model recognises one
+producer.
+
+### Licensing
+
+All tracks carry an explicit Creative Commons licence, recorded per row. The
+audio is downloaded locally, excerpted in memory, and scored; nothing is
+redistributed and no derivative work is published, so NC and ND terms are not
+engaged. **No audio is ever committed** — `eval/audio/` is gitignored.
+
+### Known gaps in the set
+
+- **Trance has no tracks.** Free Music Archive has genre pages for House, Techno,
+  Dubstep and Drum & Bass, but no Trance page at all (checked against
+  `/genre/Electronic/`, 2026-09-07). Archive.org has trance-tagged audio but its
+  user-supplied subject tags are unusable as ground truth — the same item is
+  routinely tagged trance, techno, house and electro at once, and the top results
+  for a trance-only query include DJ podcasts, "rock/trance" and "tango/trance".
+  Padding the label from that pool would corrupt the ground truth silently, so
+  the label is left empty and `run_eval.py` warns that accuracy is over 4 real
+  classes rather than 5.
+- **Recent FMA uploads skew toward production/library music** ("Orchestral
+  Dubstep Short 04") rather than scene releases. The genre tags are still the
+  uploader's own, but this is a distribution the model may find easier or harder
+  than real club tracks. Noted rather than corrected.
+
+## Security note
+
+`SECURITY.md` at the repo root covers the `/classify-url` endpoint and what is
+and is not defended there.

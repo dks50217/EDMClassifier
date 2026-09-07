@@ -17,3 +17,6 @@ hf-cache/
 .DS_Store
 Thumbs.db
 .idea/
+
+# Eval audio is never committed.
+eval/audio/
