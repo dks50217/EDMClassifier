@@ -119,8 +119,9 @@ set is only as good as the set.
   the only one with a different audio distribution, and it sits at 11 tracks
   rather than 14: three rows were removed in review - a sample pack, an Ableton
   project file, and one track tagged `trance/rock` that is not Trance on a listen.
-  Some of the rest still carry a secondary Jamendo tag that pulls away from the
-  genre (`trance/ambient`, `trance/disco`).
+  Every remaining Trance row carrying a secondary tag (`trance/ambient`,
+  `trance/disco`) was listened to and confirmed, so the label is small but it is
+  the only one where a human has checked the questionable cases one by one.
 - **Human review is recorded in the manifest, not in someone's head.** Confirmed
   rows say `human-confirmed <label>` in `notes`; rejected ids live in
   `REJECTED` in `build_manifest.py` so a rebuild cannot quietly put them back.
