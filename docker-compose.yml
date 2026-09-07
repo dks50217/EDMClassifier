@@ -3,6 +3,9 @@ services:
     build: ./inference
     environment:
       HF_HOME: /hf-cache
+      # /classify-url is an SSRF surface and ships off. See SECURITY.md before
+      # turning it on; URL_CLASSIFY_ALLOWED_HOSTS is the allowlist.
+      ENABLE_URL_CLASSIFY: "0"
     volumes:
       - hf-cache:/hf-cache   # persist the CLAP checkpoint across rebuilds
     healthcheck:

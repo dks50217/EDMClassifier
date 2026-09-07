@@ -39,6 +39,16 @@ public sealed class InferenceService(HttpClient http) : IInferenceService
             throw new InferenceException($"Inference service unreachable: {e.Message}");
         }
 
+        // The URL endpoint ships disabled and answers 404 until ENABLE_URL_CLASSIFY
+        // is set, so translate that into something a user can act on.
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound
+            && endpoint == "/classify-url")
+        {
+            throw new InferenceException(
+                "Classifying from a link is disabled on this server. "
+                + "Upload a file instead, or set ENABLE_URL_CLASSIFY=1 on the inference service.");
+        }
+
         if (!response.IsSuccessStatusCode)
         {
             var body = await response.Content.ReadAsStringAsync(ct);
