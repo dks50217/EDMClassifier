@@ -56,6 +56,13 @@ JAMENDO_TAGS = {
 
 CC_RE = re.compile(r"creativecommons\.org/(?:licenses|publicdomain)/([a-z-]+)/([0-9.]+)")
 
+# Rows a human rejected during review. Without this a rebuild silently puts them
+# back and the review has to happen again.
+REJECTED = {
+    "jamendo-1061489": "Ableton Live project file, not a finished track",
+    "jamendo-998523": "sample pack, not a finished track",
+}
+
 
 def get(url: str) -> str:
     req = urllib.request.Request(url, headers=UA)
@@ -109,6 +116,8 @@ def collect_jamendo(label: str, tag: str, want: int, per_artist: int, client_id:
             hits = {JAMENDO_TAGS[g] for g in genres if g in JAMENDO_TAGS}
             if hits != {label}:
                 continue  # ambiguous or mislisted
+            if f"jamendo-{t['id']}" in REJECTED:
+                continue
             artist = t.get("artist_name") or "unknown"
             if by_artist.get(artist, 0) >= per_artist:
                 continue
@@ -154,6 +163,8 @@ def collect(label: str, slug: str, want: int, per_artist: int, max_pages: int):
             hits = {SLUG_TO_LABEL[g] for g in t["genres"] if g in SLUG_TO_LABEL}
             if hits != {label}:
                 continue  # ambiguous or mislisted
+            if f"fma-{t['id']}" in REJECTED:
+                continue
             artist = t.get("artistName") or "unknown"
             if by_artist.get(artist, 0) >= per_artist:
                 continue

@@ -116,14 +116,16 @@ These are stated rather than quietly corrected, because a number computed over a
 set is only as good as the set.
 
 - **Trance is the weakest label.** It is the only one not from FMA, so it is also
-  the only one with a different audio distribution. Several rows carry a
-  secondary Jamendo tag that pulls away from the genre (`trance/rock`,
-  `trance/ambient`, `trance/disco`), and two Speedsound rows are sample packs and
-  Ableton project loops rather than finished tracks. Deleting the worst of them
-  leaves Trance around 10–12, still at the minimum.
-- Rows a human has listened to and confirmed say so in `notes`
-  (`human-confirmed <label>`). A secondary tag is a flag for review, not a
-  verdict: `jamendo-101898` is tagged `trance/ambient` and was confirmed Trance.
+  the only one with a different audio distribution, and it sits at 12 tracks
+  rather than 14: two Speedsound rows turned out to be a sample pack and an
+  Ableton project file rather than finished tracks, and were removed in review.
+  Some of the rest carry a secondary Jamendo tag that pulls away from the genre
+  (`trance/rock`, `trance/ambient`, `trance/disco`).
+- **Human review is recorded in the manifest, not in someone's head.** Confirmed
+  rows say `human-confirmed <label>` in `notes`; rejected ids live in
+  `REJECTED` in `build_manifest.py` so a rebuild cannot quietly put them back.
+  A secondary tag is a flag for review, not a verdict — `jamendo-101898` is
+  tagged `trance/ambient` and was confirmed Trance.
 - **Recent FMA uploads skew toward production/library music** ("Orchestral
   Dubstep Short 04") rather than scene releases. The genre tags are still the
   uploader's own, but this is a distribution the model may find easier or harder
